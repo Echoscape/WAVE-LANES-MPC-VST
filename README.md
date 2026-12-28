@@ -7,7 +7,8 @@ Website: [thumpermusic.us](https://www.thumpermusic.us)
 
 | | |
 |---|---|
-| ![PERFORM](previews/WaveLanes_PERFORM.png) | ![MATRIX](previews/WaveLanes_MATRIX.png) |
+| ![PADS](previews/WaveLanes_PADS.png) | ![MATRIX](previews/WaveLanes_MATRIX.png) |
+| ![PERFORM](previews/WaveLanes_PERFORM.png) | ![SLOTS](previews/WaveLanes_SLOTS.png) |
 | ![LFO/ENV](previews/WaveLanes_LFO_ENV.png) | ![VECTOR](previews/WaveLanes_VECTOR.png) |
 | ![MAIN](previews/WaveLanes_MAIN.png) | ![TIME/WV](previews/WaveLanes_TIME_WV.png) |
 | ![PITCH/SH](previews/WaveLanes_PITCH_SH.png) | ![MOD/LEN](previews/WaveLanes_MOD_LEN.png) |
@@ -17,9 +18,26 @@ A **wave-sequencing and vector synth** for MPC standalone hardware (MPC OS 3.10.
 
 It's built for rhythmic sequences. Hold a note or chord and the sound steps through waves, pitches and shapes in time with the MPC.
 
+## New in 1.4: pad corners and patch cables
+
+**PADS (F6)**, for the MPCe pads of the MPC Live III and XL. Off by default; the PADS button on the LANES page or the switch on the PADS page turns it on and off.
+
+- **Each corner of every pad plays one of the four layers**, clockwise like the vector joystick: A top left, B top right, C low right, D low left. Every pad has its own corner, so a chord can mix layers.
+- **Hit** keeps the corner you strike for the whole note. **Slide** blends the layers as your finger moves; the middle of the pad is the normal vector mix.
+- The corner's layer comes in as loud as the mix it replaces, whatever its own Level, so corners change the sound and not the volume.
+- **Drag a letter** on the page to put another layer in that corner. **Amount** sets how completely a corner takes over. The page lights the corner you hit and shows the wave in each one.
+- The pad position arrives as MPE, so **MPE must be on for the track** as well.
+- Works with 2 and 4 oscillator Wavestation programs too. A program with one oscillator has nothing to choose.
+
+**MATRIX (F5) is now six patch cables.** Pick a source on the left and a target on the right, then drag the cable: pink pushes up, cyan pulls down, thicker means more. The same slots are still there as knobs (SLOTS and LFO/ENV, press F5 again).
+
+**MPE**: with MPE on and the pads off, each note has its own pitch bend, press (Cutoff by default) and slide (Vector Y by default), set on the MPE page.
+
+RANDOM moved to F4. The sound of every built-in program is unchanged, and projects saved with 1.3 open as they were.
+
 ## New in 1.3: mod matrix
 
-Automated modulation, on two new pages under **F5** (press F5 again to step through RANDOM › MATRIX › LFO/ENV):
+Automated modulation, under **F5**:
 
 - **6 mod slots**, each a **Source**, a **Dest** and a bipolar **Amount** (−100…+100 %).
 - **Sources:** LFO 1, LFO 2, Mod Env, Velocity, Mod Wheel, Aftertouch, Mod Lane (the step lane), Note Random (a new value per note), Key Track.
@@ -114,12 +132,16 @@ The 1.2 presets are levelled to about −18 dB RMS on a held triad, the same as 
 | F2 | WS BANK | WS Bank · WS Patch · Syx Seq · Syx Speed · Syx Clock · Vec Env · Patch Env · Xfade · Vector X/Y · Cutoff · Resonance · Attack · Release · Reverb Mix · Output |
 | F2 › | MAIN | Cutoff · Resonance · Mod Amount · Output · Attack · Release · Glide · Drive · Xfade · Swing · Lane Sync · Syx Seq · Delay Mix · Delay Time · Reverb Mix · Syx Speed |
 | F3 | VECTOR, TIME/WV | Vector X/Y · Vector LFO · Vec Depth · A–D Wave/Octave/Level; time and wave steps |
-| F4 | PITCH/SH, MOD/LEN | Pitch, shape and mod steps, lane lengths, Detune |
-| F5 | RANDOM | Random amounts |
-| F5 › | MATRIX | Slots 1–4 (Source · Dest · Amount) · LFO 1 Shape/Rate · LFO 2 Shape/Rate |
+| F4 | PITCH/SH, MOD/LEN, RANDOM | Pitch, shape and mod steps, lane lengths, Detune; random amounts |
+| F5 | MATRIX | The six slots as patch cables · LFO 1 Shape/Rate · LFO 2 Shape/Rate |
+| F5 › | SLOTS | Slots 1–4 (Source · Dest · Amount) · LFO 1 Shape/Rate · LFO 2 Shape/Rate |
 | F5 ›› | LFO/ENV | Slots 5–6 · LFO 1/2 Sync · Mod Env Attack/Decay/Sustain |
+| F6 | PADS | MPCe Pads on/off · Hit / Slide · Amount · the layer in each corner · A–D Wave and Octave |
+| F6 › | MPE | The standard MPE settings |
 
 LANES Q-Links: 1–5 Cutoff, Resonance, Mod Amount, Xfade, Swing · 6 Glide · 7–8 joystick X/Y · 9–13 the five lane lengths · 14 Wave Random · 15 Pitch Random · 16 Output.
+MATRIX Q-Links, left to right: source and amount of cables 1–3, source and amount of cables 4–6; bottom row the LFO shapes and rates.
+PADS Q-Links: 1–4 MPCe Pads, Style, Amount, Output · 5–8 the four corners · 9–12 A–D Wave · 13–16 A–D Octave.
 PERFORM Q-Links: 1 WS Bank, 2 WS Patch, 3 Syx Seq, 4 Xfade, 5–6 joystick X/Y, 7 Vector LFO, 8 Vec Depth, 9–12 Cutoff/Resonance/Attack/Release, 13 Syx Speed, 14 Reverb, 15 Delay, 16 Output.
 
 The LANES screen follows the newest note you're holding (or the shared sequence, with Song sync). In WS Patch mode the lanes are idle, and the scopes show what each Wavestation oscillator plays: a stand-in built-in wave, or "WS wave" for one of your own single-cycle WAVs.
@@ -161,6 +183,8 @@ The **OSC** line on PERFORM shows what each oscillator plays, e.g. `Quad A:Seq B
 3. Restart the MPC.
 
 ## Status
+
+- **1.4:** tested in simulation, not yet on an MPC. host_sim passes at block sizes 37/128/512, `tests/test_pads.cpp` passes, and `tests/render_hash.cpp` gives bit-identical sound to 1.3 for every built-in program with the pads off. `./release.sh` builds everything and runs the strict check, `tools/make_zips.py` makes the zips.
 
 - The native build passes host_sim 19/19 at block sizes 37/128/512, at 44.1/48 kHz, and with the transport running. This covers all 83 parameters' state save and restore, and checks for NaN, denormals and clipping. It also passes with two .syx banks loaded.
 - **1.1 (Wavestation update), native build:**

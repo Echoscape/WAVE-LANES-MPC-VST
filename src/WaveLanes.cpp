@@ -27,6 +27,11 @@
 //   Korg's ROM waves are not included: each Wavestation wave number plays a stand-in built-in wave, or
 //   your own single-cycle WAV at Content/Wavestation/<number>.wav.
 //
+// MPCe PADS (1.4, MPC Live III and XL, off by default)
+//   Each corner of a pad brings one layer of the vector mix to the front, clockwise A, B, C, D like the
+//   joystick. Hit = the corner you strike stays for the whole note; Slide = the finger blends the corners.
+//   The position arrives as MPE (pitch bend and CC 74 on the note's own channel), so the track's MPE must be on.
+//
 // SIGNAL FLOW
 //   per voice: 4 layer oscillators (band-limited wavetables) -> step shape -> filter -> amp env -> pan
 //   master:    drive -> ping-pong delay (tempo synced) -> reverb -> output
@@ -34,11 +39,14 @@
 #include "mpc_plugin.h"
 #include "dsp/math.h"
 #include "dsp/wav.h"
+#include "dsp/mpe.h"
+#include "mpce_pads.h"
 #include "Waves.h"
 #include "WavestationImport.h"
 #include "WsWaves.h"
 
 #include <atomic>
+#include <chrono>
 #include <cctype>
 #include <cmath>
 #include <cstring>
@@ -48,6 +56,7 @@
 #include <mutex>
 #include <sys/stat.h>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace mpc::dsp;
@@ -90,6 +99,10 @@ constexpr int kNumModParams = mSlot0 + kModSlots * 3;
 constexpr int kNumParams = kModBase + kNumModParams;
 inline int modP(int m) { return kModBase + m; }
 inline int slotP(int slot, int k) { return kModBase + mSlot0 + slot * 3 + k; }   // k: 0 source, 1 destination, 2 amount
+
+// added in 1.4, after the MPE parameters, counted from pad_ (what addPads() returned)
+enum PadP { ppOn = 0, ppStyle, ppLayer, ppAmt = ppLayer + 4, ppCorner, ppX, ppY, ppPress, ppWave, kNumPadParams = ppWave + 4 };
+enum PadState { psOff = 0, psReady, psCorner };              // Pad Corner readout: Off, Ready, then the four corners
 
 enum ModSrc { sOff = 0, sLfo1, sLfo2, sEnv, sVel, sWheel, sPressure, sModLane, sRandom, sKey, kNumSrc };
 static const std::vector<std::string> kSrcNames = { "Off", "LFO 1", "LFO 2", "Mod Env", "Velocity", "Mod Wheel", "Aftertouch", "Mod Lane", "Note Random", "Key Track" };
@@ -237,8 +250,10 @@ struct LayerOsc
 struct Voice
 {
     bool   active = false, held = false;
-    int    note = 60;
+    int    note = 60, ch = 0;
     float  vel = 1.0f;
+    float  press = 0.0f, slide = 0.0f, bend = 0.0f;         // 1.4 per-note expression; a released note keeps its last values
+    float  padW[4] = {};                                    // strength of each pad corner
     uint32_t age = 0;
     float  amp = 0.0f;           // amp envelope value
     bool   releasing = false;
@@ -310,7 +325,7 @@ public:
         info.name         = "Wave Lanes";
         info.vendor       = "ECHOSCAPE";
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1300;
+        info.version      = 1400;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -422,6 +437,49 @@ public:
         for (int v = 0; v < kNumViews; ++v) viewShown_[v] = getInt(viewP(v));
         if (!files_.empty()) loadBank(0);
         addPrograms();
+
+        // 1.4: per-note expression and the pad corners. Appended last; programs stop before these, so changing the
+        // program never switches the pads.
+        mpc::MpeOptions o;
+        o.destinations = { "Cutoff", "Resonance", "Vector X", "Vector Y", "Level" };
+        o.pressDest = 0; o.pressDepth = 40.0f; o.slideDest = 3; o.slideDepth = 60.0f;
+        enableMpe(o);
+        addPads();
+        worker_ = std::thread([this] { while (!quit_.load()) { std::this_thread::sleep_for(std::chrono::milliseconds(36)); showPads(); } });
+    }
+
+    ~WaveLanes() override { quit_ = true; if (worker_.joinable()) worker_.join(); }
+
+    void addPads()
+    {
+        using namespace mpc;
+        static const char* const id[4] = { "tl", "tr", "ll", "lr" };
+        static const char* const nm[4] = { "Top Left", "Top Right", "Low Left", "Low Right" };
+        static const int layer[4] = { 0, 1, 3, 2 };                         // clockwise, like the joystick
+        pad_ = addParam(boolParam("pad_on", "MPCe Pads", false));
+        addParam(choiceParam("pad_style", "Pad Style", { "Hit", "Slide" }, 0));
+        for (int c = 0; c < 4; ++c) addParam(choiceParam((std::string("pad_l_") + id[c]).c_str(), nm[c], { "A", "B", "C", "D" }, layer[c]));
+        addParam(floatParam("pad_amt", "Pad Amount", 0.0f, 100.0f, 100.0f, "%", 0));
+        // what the pads are doing, for the screen only
+        auto show = [this](Param q) { q.automatable = false; addParam(q); };
+        show(choiceParam("pad_corner", "Pad Corner", { "Off", "Ready", "Top Left", "Top Right", "Low Left", "Low Right" }, 0));
+        show(floatParam("pad_x", "Pad X", -100.0f, 100.0f, 0.0f, "", 0));
+        show(floatParam("pad_y", "Pad Y", -100.0f, 100.0f, 0.0f, "", 0));
+        show(floatParam("pad_press", "Pad Press", 0.0f, 100.0f, 0.0f, "%", 0));
+        for (int c = 0; c < 4; ++c) show(intParam((std::string("pad_w_") + id[c]).c_str(), (std::string(nm[c]) + " Scope").c_str(), 0, kViewIdle, kViewIdle));
+    }
+
+    // The pad picture and readouts are parameters the plugin moves itself, so the MPC must be told, off the audio thread.
+    void showPads()
+    {
+        const bool on = getBool(pad_ + ppOn);
+        const int k = shCorner_.load();
+        auto put = [this](int i, float v) { if (std::fabs(get(i) - v) > 0.5f) { set(i, v); notifyHostParameterChanged(i); } };
+        put(pad_ + ppCorner, (float)(!on ? psOff : k < 0 ? psReady : psCorner + k));
+        put(pad_ + ppX, on ? shX_.load() * 100.0f : 0.0f);
+        put(pad_ + ppY, on ? shY_.load() * 100.0f : 0.0f);
+        put(pad_ + ppPress, on ? shPress_.load() * 100.0f : 0.0f);
+        for (int c = 0; c < 4; ++c) { const int w = shWave_[c].load(); if (w >= 0) put(pad_ + ppWave + c, (float)w); }
     }
 
     bool formatValue(int index, float plain, std::string& out) override
@@ -451,7 +509,8 @@ public:
             return true;
         }
         if (index == extraP(xInfo)) { std::lock_guard<std::mutex> lock(bankMutex_); out = info_; return true; }
-        if (index == viewP(vWave) || (index >= viewP(vLayer0) && index < viewP(vLayer0) + kLayers))
+        if (index == viewP(vWave) || (index >= viewP(vLayer0) && index < viewP(vLayer0) + kLayers)
+            || (pad_ > 0 && index >= pad_ + ppWave && index < pad_ + ppWave + 4))
         {
             out = v >= kViewIdle ? std::string("-") : v == kViewUser ? std::string("WS wave") : std::string(wl::kWaveNames[mpc::clamp(v, 0, wl::kNumWaves - 1)]);
             return true;
@@ -527,6 +586,7 @@ public:
         delayW_ = 0;
         for (int i = 0; i < 4; ++i) { combL_[i].reset(); combR_[i].reset(); }
         for (int i = 0; i < 2; ++i) { apL_[i].reset(); apR_[i].reset(); }
+        mpeIn_.reset(); pads_.reset();
         songSeq_.reset(0.0);
         freeClock_ = 0.0;
         wasPlaying_ = false;
@@ -564,9 +624,14 @@ public:
             while (ev < ctx.numMidiEvents && ctx.midi[ev].sampleOffset <= i)
             {
                 const mpc::MidiEvent& m = ctx.midi[ev++];
-                if (m.isNoteOn()) noteOn(m.note(), (float)m.velocity() / 127.0f, songSync, hostPlaying ? ppq : freeClock_);
-                else if (m.isNoteOff()) noteOff(m.note());
-                else if (m.isAllNotesOff()) { for (auto& v : voices_) if (v.active) { v.held = false; v.releasing = true; } }
+                if (mpeIn_.handle(m))                        // MPE: bend, pressure and slide of one note
+                {
+                    const int ch = m.channel();
+                    pads_.move(ch, mpeIn_.settings().isNoteChannel(ch) ? mpeIn_.bend(ch) : 0.0f, mpeIn_.slide(ch));
+                }
+                else if (m.isNoteOn()) { pads_.noteOn(m.channel()); noteOn(m.note(), m.channel(), (float)m.velocity() / 127.0f, songSync, hostPlaying ? ppq : freeClock_); }
+                else if (m.isNoteOff()) { pads_.noteOff(m.channel()); noteOff(m.note(), m.channel()); }
+                else if (m.isAllNotesOff()) { for (int c = 0; c < 16; ++c) pads_.noteOff(c); for (auto& v : voices_) if (v.active) { v.held = false; v.releasing = true; } }
                 else if (m.isController() && m.controller() == 1) modWheel_ = (float)m.controllerValue() / 127.0f;
                 else if ((m.data[0] & 0xF0) == 0xD0) pressure_ = (float)m.data[1] / 127.0f;
                 else if ((m.data[0] & 0xF0) == 0xA0) pressure_ = (float)m.data[2] / 127.0f;
@@ -588,6 +653,7 @@ public:
             }
 
             vecClock_ = songClock;
+            if (--padTick_ <= 0) { padTick_ = kCtrl; pads_.advance((float)kCtrl / (float)kSR); }
             float mixL = 0.0f, mixR = 0.0f;
             anyActive_ = false;
             for (auto& v : voices_)
@@ -649,9 +715,28 @@ public:
         }
         lastPpq_ = ppq;
         publishView();
+        publishPads();
     }
 
 private:
+    // What the PADS page shows; showPads() passes it on.
+    void publishPads()
+    {
+        shCorner_ = pads_.shownCorner(); shX_ = pads_.shownX(); shY_ = pads_.shownY();
+        shPress_ = padsOn_ ? mpeIn_.pressure(pads_.shownChannel()) : 0.0f;
+        const Voice* f = nullptr;                                   // the newest held voice
+        for (const auto& v : voices_) if (v.active && v.held && (!f || v.age > f->age)) f = &v;
+        const int n = patchMode_ ? snd_->numLayers : kLayers;
+        for (int c = 0; c < 4; ++c)
+        {
+            const int l = padLayer_[c] % mpc::clamp(n, 1, kLayers);
+            const int table = f ? f->osc[l].table                   // at rest: the wave its first step would play
+                            : patchMode_ ? (snd_->layer[l].steps.empty() ? snd_->layer[l].table : snd_->layer[l].steps[0].wave)
+                            : waveTableFor(seqMode_ ? snd_->layer[0].steps[0].wave : getInt(stepP(lWave, 0)), l);
+            shWave_[c] = waveFrame(table);
+        }
+    }
+
     // ---- LANES screen: what is playing, as display-only parameters (set only when they change) ----
     void showView(int v, int value)
     {
@@ -728,6 +813,20 @@ private:
         knobEnv_ = getInt(extraP(xPatchEnv)) == 1;
         syxSpeed_ = kSyxSpeed[mpc::clamp(getInt(gSyxSpeed), 0, 4)];
         swing_ = get(gSwing) * 0.01f;
+        // pads and MPE. One switch: the corners need per-note input, so Pads On also listens on every channel.
+        mpc::MpeSettings ms = mpe();
+        padsOn_ = getBool(pad_ + ppOn);
+        if (padsOn_) ms.enabled = true;
+        if (ms.enabled != mpeOn_) { mpeOn_ = ms.enabled; pressure_ = 0.0f; mpeIn_.reset(); }
+        mpeIn_.setSettings(ms);
+        pads_.set(padsOn_, getInt(pad_ + ppStyle) == 1);
+        padAmt_ = get(pad_ + ppAmt) * 0.01f;
+        for (int c = 0; c < 4; ++c) padLayer_[c] = mpc::clamp(getInt(pad_ + ppLayer + c), 0, kLayers - 1);
+        const mpc::MpePerformance pf = mpePerformance();
+        static const int perfDst[] = { dCutoff, dReso, dVecX, dVecY, dLevel };
+        pressDst_ = mpeOn_ && pf.pressOn ? perfDst[mpc::clamp(pf.pressDest, 0, 4)] : (int)dOff;
+        slideDst_ = mpeOn_ && pf.slideOn && !padsOn_ ? perfDst[mpc::clamp(pf.slideDest, 0, 4)] : (int)dOff;   // the corners own the position
+        pressAmt_ = pf.pressDepth; slideAmt_ = pf.slideDepth;
         // mod matrix
         numSlots_ = 0;
         for (int k = 0; k < kModSlots; ++k)
@@ -778,6 +877,33 @@ private:
         y = clamp(y + vc.mVecY, -1.0f, 1.0f);
         diamond(x, y, patchMode_ ? snd_->numLayers : kLayers, g);
         if (!patchMode_) for (int l = 0; l < kLayers; ++l) g[l] *= layerLvl_[l];
+        if (padsOn_) padGains(vc, patchMode_ ? snd_->numLayers : kLayers, g);
+    }
+
+    // Pad corners: fade from the mix towards the corner's layer. The layer comes in as loud as the whole mix was,
+    // whatever its own Level, so a corner changes the sound and not the volume, and a muted layer can still be played.
+    void padGains(const Voice& vc, int n, float g[kLayers]) const
+    {
+        if (n < 2) return;                                          // a one-oscillator patch has nothing to choose
+        float in[kLayers] = {}, total = 0.0f, power = 0.0f;
+        for (int c = 0; c < 4; ++c) { const float w = vc.padW[c] * padAmt_; in[padLayer_[c] % n] += w; total += w; }
+        if (total < 1.0e-4f) return;
+        for (int l = 0; l < n; ++l) power += g[l] * g[l];
+        const float level = std::sqrt(power), keep = std::fmax(0.0f, 1.0f - total);
+        for (int l = 0; l < n; ++l) g[l] = g[l] * keep + in[l] * level;
+    }
+
+    // Per-note expression, every control step while the note is held.
+    void readExpression(Voice& v, bool snap)
+    {
+        if (!v.held) return;
+        const float p = !mpeOn_ ? pressure_ : std::fmax(pressure_, std::fmax(mpeIn_.pressure(v.ch), mpeIn_.masterPressure()));
+        const float s = mpeOn_ ? mpeIn_.slide(v.ch) * 2.0f - 2.0f * mpc::dsp::MpeInput::kSlideNeutral : 0.0f;
+        const float k = snap || !mpeOn_ ? 1.0f : 0.1f;              // about 7 ms: pressure and slide arrive as steps
+        v.press += k * (p - v.press);
+        v.slide += k * (s - v.slide);
+        v.bend = mpeOn_ && !padsOn_ ? mpeIn_.bendSemitones(v.ch) : 0.0f;
+        for (int c = 0; c < 4; ++c) v.padW[c] = pads_.weight(v.ch, c);
     }
 
     // Wavestation-style mix: 4 oscillators on a diamond, 2 along X (A left, B right), 1 alone.
@@ -965,7 +1091,7 @@ private:
     }
 
     // ---- voices ------------------------------------------------------------------------------
-    void noteOn(int note, float vel, bool songSync, double clock)
+    void noteOn(int note, int ch, float vel, bool songSync, double clock)
     {
         Voice* v = nullptr;
         for (auto& x : voices_) if (!x.active) { v = &x; break; }
@@ -977,7 +1103,8 @@ private:
         const bool wasActive = v->active;
         const float prevSemis = v->semis;
         *v = Voice();
-        v->active = true; v->held = true; v->note = note; v->vel = vel;
+        v->active = true; v->held = true; v->note = note; v->ch = ch; v->vel = vel;
+        readExpression(*v, true);
         v->age = ++ageCounter_;
         v->pan = ((ageCounter_ % 2) ? 1.0f : -1.0f) * 0.25f;
         v->semis = glideCoef_ < 1.0f ? (wasActive ? prevSemis : (lastNoteSemis_ > 0.0f ? lastNoteSemis_ : (float)note)) : (float)note;
@@ -1022,10 +1149,10 @@ private:
         return lastSongStep_;
     }
 
-    void noteOff(int note)
+    void noteOff(int note, int ch)
     {
         for (auto& v : voices_)
-            if (v.active && v.held && v.note == note) { v.held = false; v.releasing = true; }
+            if (v.active && v.held && v.note == note && (!mpeOn_ || v.ch == ch)) { v.held = false; v.releasing = true; }
     }
 
     inline float readTable(int table, int lvl, double ph) const
@@ -1084,7 +1211,7 @@ private:
             if (slots_[k].dst == dLfo1Depth || slots_[k].dst == dLfo2Depth)
             {
                 const int s = slots_[k].src;
-                const float val = s == sEnv ? v.modEnv : s == sVel ? v.vel : s == sWheel ? modWheel_ : s == sPressure ? pressure_
+                const float val = s == sEnv ? v.modEnv : s == sVel ? v.vel : s == sWheel ? modWheel_ : s == sPressure ? v.press
                                 : s == sModLane ? v.modVal : s == sRandom ? v.noteRnd : s == sKey ? clamp(((float)v.note - 60.0f) / 24.0f, -1.0f, 1.0f) : 0.0f;
                 depth[slots_[k].dst == dLfo1Depth ? 0 : 1] += val * slots_[k].amt;
             }
@@ -1093,15 +1220,17 @@ private:
         src[sEnv] = v.modEnv;
         src[sVel] = v.vel;
         src[sWheel] = modWheel_;
-        src[sPressure] = pressure_;
+        src[sPressure] = v.press;
         src[sModLane] = v.modVal;
         src[sRandom] = v.noteRnd;
         src[sKey] = clamp(((float)v.note - 60.0f) / 24.0f, -1.0f, 1.0f);
 
         float d[kNumDst] = {};
         for (int k = 0; k < numSlots_; ++k) d[slots_[k].dst] += src[slots_[k].src] * slots_[k].amt;
+        if (pressDst_ != dOff) d[pressDst_] += v.press * pressAmt_;
+        if (slideDst_ != dOff) d[slideDst_] += v.slide * slideAmt_;
 
-        const float semis = d[dPitch] * 12.0f + d[dVibrato];
+        const float semis = d[dPitch] * 12.0f + d[dVibrato] + v.bend;
         const float det = d[dDetune] * 50.0f;
         const bool pitchMoved = std::fabs(semis - v.mSemis) > 1.0e-4f || std::fabs(det - v.mDetune) > 1.0e-3f;
         v.mSemis = semis; v.mDetune = det;
@@ -1126,7 +1255,8 @@ private:
                 v.semis += (v.semisTarget - v.semis) * glideCoef_;
                 updateOscIncs(v);
             }
-            if (numSlots_ > 0 || v.mSemis != 0.0f || v.mOct != 0.0f || v.mVecX != 0.0f || v.mVecY != 0.0f || v.mDetune != 0.0f || v.mReso != 0.0f)
+            readExpression(v, false);
+            if (numSlots_ > 0 || mpeOn_ || v.mSemis != 0.0f || v.mOct != 0.0f || v.mVecX != 0.0f || v.mVecY != 0.0f || v.mDetune != 0.0f || v.mReso != 0.0f)
                 runMatrix(v);
             vectorGains(v, vecClock_, v.gain_);
             v.vt += (float)kCtrl / (float)kSR;
@@ -1855,6 +1985,16 @@ private:
     bool lfoKey_[2] = { false, false };
     float menvAttInc_ = 1.0f, menvDecCoef_ = 0.9f, menvSus_ = 0.0f;
     float modWheel_ = 0.0f, pressure_ = 0.0f;
+    // 1.4 pads and MPE
+    int pad_ = 0, padTick_ = 0, padLayer_[4] = { 0, 1, 3, 2 }, pressDst_ = 0, slideDst_ = 0;
+    bool padsOn_ = false, mpeOn_ = false;
+    float padAmt_ = 1.0f, pressAmt_ = 0.0f, slideAmt_ = 0.0f;
+    MpcePads pads_;
+    mpc::dsp::MpeInput mpeIn_;
+    std::atomic<int> shCorner_ { -1 }, shWave_[4] = { { -1 }, { -1 }, { -1 }, { -1 } };   // for the PADS page
+    std::atomic<float> shX_ { 0.0f }, shY_ { 0.0f }, shPress_ { 0.0f };
+    std::atomic<bool> quit_ { false };
+    std::thread worker_;
     double bps_ = 120.0 / (60.0 * 44100.0);
 
     float outTarget_ = 1.0f, outGain_ = 1.0f, smooth_ = 0.01f;

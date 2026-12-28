@@ -4,6 +4,7 @@
   "accent": "ffff40c8"
  },
  "qlinkGroups": "rows",
+ "mpe": false,
  "knobImage": "knob_synth.png",
  "knobFrames": 64,
  "pages": [
@@ -544,8 +545,8 @@
    ]
   },
   {
-   "name": "MATRIX",
-   "background": "bg_matrix.png",
+   "name": "SLOTS",
+   "background": "bg_slots.png",
    "controls": [
     {
      "param": "Slot 1 Source",

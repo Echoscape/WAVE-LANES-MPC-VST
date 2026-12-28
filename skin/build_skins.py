@@ -5,7 +5,9 @@
                  Pitch, Shape, Mod), each with a live playhead and its length; a big neon scope showing the
                  wave that is playing, four layer scopes (A-D) with mix meters, 7-segment BPM, main knobs
   F1 > PERFORM   Wavestation bank / patch / sequence screen, switches, readouts and the A-B-C-D joystick
-  F2  WS BANK / MAIN     F3 VECTOR / TIME+WAVE     F4 PITCH+SHAPE / MOD+LENGTH     F5 RANDOM / MATRIX / LFO+ENV   (generated)
+  F2  WS BANK / MAIN     F3 VECTOR / TIME+WAVE     F4 PITCH+SHAPE / MOD+LENGTH     F5 SLOTS / LFO+ENV   (generated)
+  F4 > RANDOM       lane randomness (generated)
+  F5  MATRIX        the mod matrix as patch cables          F6  PADS  the MPCe pad corners   (mpce_pages.py, 1.4)
 
 All artwork is drawn here in code, except the WAVE LANES logo, which is cut from ECHOSCAPE's own
 synthwave asset sheet (skin/art/asset_sheet.jpg). The live parts are film strips bound to display-only
@@ -30,6 +32,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import mpce_pages  # noqa: E402
 from skinlib import O, bounds, dump_pairs, entry, get, load_pairs, setk, tab  # noqa: E402
 
 W, H = 1280, 628
@@ -492,6 +495,7 @@ def lanes_page(P):
     c.append(label_text("bpm cap", "BPM", 446, 30, 60, 28, 22, hexa(RED)))
     c.append(toggle("song sync", P("Lane Sync"), "key_song_on.png", "key_song_off.png", 520, 18, 150, 52))
     c.append(toggle("vec env", P("Vec Env"), "key_vecenv_on.png", "key_vecenv_off.png", 680, 18, 120, 52))
+    c.append(toggle("pads", P("MPCe Pads"), "key_pad_small_on.png", "key_pad_small_off.png", 810, 18, 120, 52))
     for i, lane in enumerate(LANES):
         y = ROW_Y0 + i * ROW_H
         c.append(label_text("tag %s" % lane, lane.upper(), TAG_X + 10, y + 10, TAG_W - 12, 30, 24, hexa(LANE_COL[lane])))
@@ -793,7 +797,7 @@ PAGES = [
     ("MOD/LEN", ["Mod %d" % i for i in range(1, 9)] + ["Time Length", "Wave Length", "Pitch Length", "Shape Length", "Mod Length", "Detune"]),
     ("RANDOM", ["Time Random", "Wave Random", "Pitch Random", "Shape Random", "Mod Random"]),
     # 1.3 mod matrix: one slot per row (source, destination, amount), the LFOs down the right
-    ("MATRIX", ["Slot 1 Source", "Slot 1 Dest", "Slot 1 Amount", "LFO 1 Shape",
+    ("SLOTS", ["Slot 1 Source", "Slot 1 Dest", "Slot 1 Amount", "LFO 1 Shape",
                 "Slot 2 Source", "Slot 2 Dest", "Slot 2 Amount", "LFO 1 Rate",
                 "Slot 3 Source", "Slot 3 Dest", "Slot 3 Amount", "LFO 2 Shape",
                 "Slot 4 Source", "Slot 4 Dest", "Slot 4 Amount", "LFO 2 Rate"]),
@@ -810,7 +814,7 @@ PAGE_ART = {
     "PITCH/SH": ([LANE_COL["Pitch"], LANE_COL["Pitch"], LANE_COL["Shape"], LANE_COL["Shape"]], "PITCH LANE  /  SHAPE LANE"),
     "MOD/LEN":  ([VIOLET, VIOLET, CYAN, CYAN], "MOD LANE  /  LANE LENGTHS"),
     "RANDOM":   ([PINK, PINK, PINK, PINK], "LANE RANDOMNESS"),
-    "MATRIX":   ([PINK, CYAN, VIOLET, ORANGE], "MOD MATRIX  ·  SOURCE  ›  DEST  ›  AMOUNT"),
+    "SLOTS":    ([PINK, CYAN, VIOLET, ORANGE], "MOD SLOTS 1 - 4 AS KNOBS  ·  SOURCE  ›  DEST  ›  AMOUNT"),
     "LFO/ENV":  ([PINK, CYAN, VIOLET, VIOLET], "MOD SLOTS 5 - 6  /  LFO SYNC  /  MOD ENVELOPE"),
 }
 SLOT_X = [23, 343, 663, 983]
@@ -856,7 +860,8 @@ def page_background(name, controls):
 
 
 FN = {"LANES": (0, 0), "PERFORM": (0, 1), "WS BANK": (1, 0), "MAIN": (1, 1), "VECTOR": (2, 0), "TIME/WV": (2, 1),
-      "PITCH/SH": (3, 0), "MOD/LEN": (3, 1), "RANDOM": (4, 0), "MATRIX": (4, 1), "LFO/ENV": (4, 2)}
+      "PITCH/SH": (3, 0), "MOD/LEN": (3, 1), "RANDOM": (3, 2),
+      "MATRIX": (4, 0), "SLOTS": (4, 1), "LFO/ENV": (4, 2), "PADS": (5, 0)}
 DYNAMIC = {"WS Bank", "WS Patch", "Syx Seq", "WS Info"}
 BIPOLAR = ("Vector X", "Vector Y", "Mod Amount") + tuple("Slot %d Amount" % i for i in range(1, 7)) + tuple("Pitch %d" % i for i in range(1, 9)) + tuple("%s Octave" % c for c in "ABCD")
 QLINKS = {
@@ -864,6 +869,7 @@ QLINKS = {
               "Time Length", "Wave Length", "Pitch Length", "Shape Length", "Mod Length", "Wave Random", "Pitch Random", "Output"],
     "PERFORM": ["WS Bank", "WS Patch", "Syx Seq", "Xfade", "Vector X", "Vector Y", "Vector LFO", "Vec Depth",
                 "Cutoff", "Resonance", "Attack", "Release", "Syx Speed", "Reverb Mix", "Delay Mix", "Output"],
+    "MATRIX": mpce_pages.CABLE_QLINKS, "PADS": mpce_pages.PADS_QLINKS,
 }
 THEME = {"kit": "violet", "accent": "ffff40c8", "background": "ff0e0c16", "text": "fff6f0ff", "muted": "ffb0a6c8"}
 
@@ -893,7 +899,7 @@ def build(sdk, out=None, prev=None):
     by = {p["name"]: p for p in params}
     index = {p["name"]: p["index"] for p in params}
     P = lambda n: "Parameter %d" % index[n]
-    ui = {"kit": {"theme": THEME["kit"], "accent": THEME["accent"]}, "qlinkGroups": "rows",
+    ui = {"kit": {"theme": THEME["kit"], "accent": THEME["accent"]}, "qlinkGroups": "rows", "mpe": False,
           "knobImage": "knob_synth.png", "knobFrames": 64,
           "pages": [{"name": n, "background": page_slug(n), "controls": [control(by[c] if c else None) for c in cs]} for n, cs in PAGES],
           "style": {"background": THEME["background"], "text": THEME["text"], "muted": THEME["muted"]}}
@@ -905,6 +911,7 @@ def build(sdk, out=None, prev=None):
     os.makedirs(gen)
     waves = np.fromfile(os.path.join(ART, "waves.f32"), dtype=np.float32).reshape(NUM_WAVES, -1)
     make_images(gen, waves)                                # page backgrounds must exist before gen_ui looks for them
+    mpce_pages.draw(sys.modules[__name__], gen, waves)
     for n, cs in PAGES:
         page_background(n, cs).convert("RGB").save(os.path.join(gen, page_slug(n)))
     knob_strip(90, PINK).save(os.path.join(gen, "knob_synth.png"))
@@ -923,6 +930,10 @@ def build(sdk, out=None, prev=None):
     tui = load_pairs(tui_path)
     tabs = get(get(tui, "pageData"), "tabs")
     names = [get(t, "tabName") for t in tabs]
+    me = sys.modules[__name__]
+    mpce_pages.add_controls(me, get(get(get(tui, "pageData"), "componentDefinitions"), "localComponentDefinitions"))
+    tabs.insert(names.index("SLOTS"), mpce_pages.cables_page(me, P))
+    tabs.append(mpce_pages.pads_page(me, P))
     tabs.insert(0, perform_page(P))
     tabs.insert(0, lanes_page(P))
     for t in tabs:
@@ -936,7 +947,7 @@ def build(sdk, out=None, prev=None):
         k, sub = FN[names[get(m, "Tab") - 1]]
         setk(m, "Tab", k + 1)
         setk(m, "SubTab", sub + 1)
-    for tname in ("PERFORM", "LANES"):
+    for tname in ("PADS", "MATRIX", "PERFORM", "LANES"):
         k, sub = FN[tname]
         q = O(*[("Q-Link %d" % (i + 1), index[QLINKS[tname][i]]) for i in range(16)])
         mapping.insert(0, O(("Tab", k + 1), ("SubTab", sub + 1), ("Bank Direction", "RowTopDown"), ("Q-Links", q)))
