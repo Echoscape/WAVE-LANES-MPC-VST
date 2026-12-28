@@ -1,0 +1,700 @@
+{
+ "kit": {
+  "theme": "violet",
+  "accent": "ffff40c8"
+ },
+ "qlinkGroups": "rows",
+ "knobImage": "knob_synth.png",
+ "knobFrames": 64,
+ "pages": [
+  {
+   "name": "WS BANK",
+   "background": "bg_ws_bank.png",
+   "controls": [
+    {
+     "param": "WS Bank",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "WS Patch",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Syx Seq",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Syx Speed",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Syx Clock",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Vec Env",
+     "widget": "switch"
+    },
+    {
+     "param": "Patch Env",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Xfade",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Vector X",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Vector Y",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Cutoff",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Resonance",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Attack",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Release",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Reverb Mix",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Output",
+     "widget": "knob",
+     "polarity": "unipolar"
+    }
+   ]
+  },
+  {
+   "name": "MAIN",
+   "background": "bg_main.png",
+   "controls": [
+    {
+     "param": "Cutoff",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Resonance",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Output",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Attack",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Release",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Glide",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Drive",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Xfade",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Swing",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Lane Sync",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Syx Seq",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Delay Mix",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Delay Time",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Reverb Mix",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Syx Speed",
+     "widget": "knob",
+     "overlay": "menu"
+    }
+   ]
+  },
+  {
+   "name": "VECTOR",
+   "background": "bg_vector.png",
+   "controls": [
+    {
+     "param": "Vector X",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Vector Y",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Vector LFO",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Vec Depth",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "A Wave",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "B Wave",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "C Wave",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "D Wave",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "A Octave",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "B Octave",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "C Octave",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "D Octave",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "A Level",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "B Level",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "C Level",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "D Level",
+     "widget": "knob",
+     "polarity": "unipolar"
+    }
+   ]
+  },
+  {
+   "name": "TIME/WV",
+   "background": "bg_time_wv.png",
+   "controls": [
+    {
+     "param": "Time 1",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Time 2",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Time 3",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Time 4",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Time 5",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Time 6",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Time 7",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Time 8",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 1",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 2",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 3",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 4",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 5",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 6",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 7",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Wave 8",
+     "widget": "knob",
+     "overlay": "menu"
+    }
+   ]
+  },
+  {
+   "name": "PITCH/SH",
+   "background": "bg_pitch_sh.png",
+   "controls": [
+    {
+     "param": "Pitch 1",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Pitch 2",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Pitch 3",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Pitch 4",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Pitch 5",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Pitch 6",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Pitch 7",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Pitch 8",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "Shape 1",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape 2",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape 3",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape 4",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape 5",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape 6",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape 7",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape 8",
+     "widget": "knob",
+     "polarity": "unipolar"
+    }
+   ]
+  },
+  {
+   "name": "MOD/LEN",
+   "background": "bg_mod_len.png",
+   "controls": [
+    {
+     "param": "Mod 1",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod 2",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod 3",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod 4",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod 5",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod 6",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod 7",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod 8",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Time Length",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Wave Length",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Pitch Length",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape Length",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod Length",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Detune",
+     "widget": "knob",
+     "polarity": "unipolar"
+    }
+   ]
+  },
+  {
+   "name": "RANDOM",
+   "background": "bg_random.png",
+   "controls": [
+    {
+     "param": "Time Random",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Wave Random",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Pitch Random",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Shape Random",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod Random",
+     "widget": "knob",
+     "polarity": "unipolar"
+    }
+   ]
+  },
+  {
+   "name": "MATRIX",
+   "background": "bg_matrix.png",
+   "controls": [
+    {
+     "param": "Slot 1 Source",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 1 Dest",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 1 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO 1 Shape",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 2 Source",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 2 Dest",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 2 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO 1 Rate",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 3 Source",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 3 Dest",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 3 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO 2 Shape",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 4 Source",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 4 Dest",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 4 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO 2 Rate",
+     "widget": "knob",
+     "overlay": "menu"
+    }
+   ]
+  },
+  {
+   "name": "LFO/ENV",
+   "background": "bg_lfo_env.png",
+   "controls": [
+    {
+     "param": "Slot 5 Source",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 5 Dest",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 5 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO 1 Sync",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 6 Source",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 6 Dest",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Slot 6 Amount",
+     "widget": "knob",
+     "polarity": "bipolar"
+    },
+    {
+     "param": "LFO 2 Sync",
+     "widget": "knob",
+     "overlay": "menu"
+    },
+    {
+     "param": "Mod Env Attack",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod Env Decay",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    {
+     "param": "Mod Env Sustain",
+     "widget": "knob",
+     "polarity": "unipolar"
+    },
+    "empty"
+   ]
+  }
+ ],
+ "style": {
+  "background": "ff0e0c16",
+  "text": "fff6f0ff",
+  "muted": "ffb0a6c8"
+ }
+}

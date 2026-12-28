@@ -1,0 +1,25 @@
+Wave Lanes - Wavestation banks
+==============================
+
+Put Korg Wavestation files in any of these folders (sub-folders are fine, any file names):
+
+  this folder (Content/SysEx inside the plugin folder)
+  <drive>/Wave Lanes/SysEx/
+  <drive>/Wavestation/
+
+Read: .syx (program banks, wave-sequence banks, performance banks, All Data dumps, single
+programs, from the Wavestation, EX, A/D and SR), .wsram (Korg Legacy Collection RAM banks) and
+.fxb (Wavestation VST banks). Restart the MPC (or reload the plugin) after adding files.
+
+Banks saved as three files ("Name patch.syx", "Name seq.syx", "Name perf.syx") work together:
+pick the patch file, and its programs play the wave sequences from the seq file next to it.
+
+Then on the plugin:
+  WS Bank   picks a file
+  WS Patch  plays one of its programs: every oscillator runs its own wave sequence, mixed by the
+            program's vector envelope and the joystick (Off = the normal lanes)
+  Syx Seq   (with WS Patch Off) puts one wave sequence into the Time and Wave lanes
+
+Korg's ROM waves are not included: each wave number plays a stand-in built-in wave, or your own
+single-cycle WAV (see Content/Wavestation). Free banks: the Wavestation SysEx archive at
+danphillips.com/wavestation. Only use files you're allowed to use.
