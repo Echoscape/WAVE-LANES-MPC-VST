@@ -2,7 +2,7 @@
 
 ![LANES](previews/WaveLanes_LANES.png)
 
-**Downloads:** see [Releases](../../releases): MPC Standalone Gen1 (32-bit), MPC Standalone Gen2 (64-bit, MPC Live III / XL).
+**Downloads:** [Gen1, 32-bit](releases/Wave-Lanes-1.4.0-MPC-Gen1-arm32.zip) (MPC X, Live, Live II, One, Key 61 and 37, Force) · [Gen2, 64-bit](releases/Wave-Lanes-1.4.0-MPC-Gen2-arm64.zip) (MPC Live III, XL, One Gen 2, Key 37 Gen 2).
 Website: [thumpermusic.us](https://www.thumpermusic.us)
 
 | | |
@@ -184,7 +184,7 @@ The **OSC** line on PERFORM shows what each oscillator plays, e.g. `Quad A:Seq B
 
 ## Status
 
-- **1.4:** tested in simulation, not yet on an MPC. host_sim passes at block sizes 37/128/512, `tests/test_pads.cpp` passes, and `tests/render_hash.cpp` gives bit-identical sound to 1.3 for every built-in program with the pads off. `./release.sh` builds everything and runs the strict check, `tools/make_zips.py` makes the zips.
+- **1.4:** the 64-bit build was tried on an MPC Live III; the 32-bit build has not been run on hardware. In simulation, host_sim passes at block sizes 37/128/512, `tests/test_pads.cpp` passes, and `tests/render_hash.cpp` gives bit-identical sound to 1.3 for every built-in program with the pads off. `./release.sh` builds everything and runs the strict check, `tools/make_zips.py` makes the zips.
 
 - The native build passes host_sim 19/19 at block sizes 37/128/512, at 44.1/48 kHz, and with the transport running. This covers all 83 parameters' state save and restore, and checks for NaN, denormals and clipping. It also passes with two .syx banks loaded.
 - **1.1 (Wavestation update), native build:**
@@ -198,7 +198,6 @@ The **OSC** line on PERFORM shows what each oscillator plays, e.g. `Quad A:Seq B
     - it rejected any message with a checksum error.
     - On the same archive it found sequences in 111 of 389 files. The new reader finds data in all of them.
 - CPU is about 0.4% of a desktop core on average, and about 1.5% with 8 voices × 4 layers holding a pad. Expect several times that on an MPC.
-- **Not yet run on hardware**, and the ARM binaries haven't been built yet.
 - 8 voices. The oldest voice is stolen when you play more notes.
 
 ## Licence
